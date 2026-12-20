@@ -1,0 +1,52 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'kr.justice.poc'
+ compileSdk 35
+ defaultConfig { applicationId 'kr.justice.poc'; minSdk 26; targetSdk 34; versionCode 1; versionName '0.1.0-poc' }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+ implementation 'androidx.activity:activity:1.9.3'
+ implementation 'androidx.camera:camera-camera2:1.4.2'
+ implementation 'androidx.camera:camera-lifecycle:1.4.2'
+ implementation 'com.google.mediapipe:tasks-vision:0.10.21'
+ implementation 'com.google.mlkit:text-recognition-korean:16.0.1'
+ testImplementation 'junit:junit:4.13.2'
+}
+
+// Fetch the upstream model at build time, rather than redistribute it in Git.
+def detectorAsset = layout.projectDirectory.file('src/main/assets/efficientdet_lite0.tflite')
+def detectorHash = '0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb'
+def hashOf = { File file ->
+    def md = java.security.MessageDigest.getInstance('SHA-256')
+    file.withInputStream { stream ->
+        byte[] bytes = new byte[65536]
+        for (int read = stream.read(bytes); read != -1; read = stream.read(bytes)) {
+            md.update(bytes, 0, read)
+        }
+    }
+    md.digest().encodeHex().toString()
+}
+tasks.register('prepareDetectorModel') {
+    outputs.file(detectorAsset)
+    outputs.upToDateWhen { detectorAsset.asFile.isFile() && hashOf(detectorAsset.asFile) == detectorHash }
+    doLast {
+        def dest = detectorAsset.asFile
+        if (dest.isFile() && hashOf(dest) == detectorHash) return
+        dest.parentFile.mkdirs()
+        def temp = new File(dest.parentFile, dest.name + '.download')
+        try {
+            def connection = new URL('https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite').openConnection()
+            connection.connectTimeout = 15000
+            connection.readTimeout = 60000
+            connection.inputStream.withCloseable { input ->
+                temp.withOutputStream { output -> output << input }
+            }
+            if (hashOf(temp) != detectorHash) throw new GradleException('Detector model SHA-256 mismatch')
+            java.nio.file.Files.move(temp.toPath(), dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            temp.delete()
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn(tasks.named('prepareDetectorModel')) }

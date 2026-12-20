@@ -1,0 +1,7 @@
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+/app/src/main/assets/efficientdet_lite0.tflite
+/app/src/main/assets/*.download
