@@ -6,6 +6,7 @@ English is the canonical technical language; the Korean README explains the proj
 | --- | --- |
 | [PRODUCT.md](PRODUCT.md) | users, MVP, user flows and non-goals |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | runtime boundaries, migration, interfaces and failure handling |
+| [CORE.md](CORE.md) | implemented core contract, replay format and its limits |
 | [ADR.md](ADR.md) | architecture decisions and alternatives |
 | [ML_DATA.md](ML_DATA.md) | candidate models, data provenance, training and export |
 | [VALIDATION_PLAN.md](VALIDATION_PLAN.md) | acceptance gates and benchmark protocol |

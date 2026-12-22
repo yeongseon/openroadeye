@@ -1,0 +1,7 @@
+{"contract_version":1}
+{"frame_seq":0,"capture_ns":0,"vehicles":[{"bbox":[0.28,0.5,0.48,0.8],"confidence":0.9}],"lanes":[{"points":[[0.5,0.4],[0.5,1.0]],"kind":"solid","confidence":0.9}]}
+{"frame_seq":1,"capture_ns":100000000,"vehicles":[{"bbox":[0.28,0.5,0.48,0.8],"confidence":0.9}],"lanes":[{"points":[[0.5,0.4],[0.5,1.0]],"kind":"solid","confidence":0.9}]}
+{"frame_seq":2,"capture_ns":200000000,"vehicles":[{"bbox":[0.28,0.5,0.48,0.8],"confidence":0.9}],"lanes":[{"points":[[0.5,0.4],[0.5,1.0]],"kind":"solid","confidence":0.9}]}
+{"frame_seq":3,"capture_ns":2300000000,"vehicles":[{"bbox":[0.52,0.5,0.72,0.8],"confidence":0.9}],"lanes":[{"points":[[0.5,0.4],[0.5,1.0]],"kind":"solid","confidence":0.9}]}
+{"frame_seq":4,"capture_ns":2400000000,"vehicles":[{"bbox":[0.52,0.5,0.72,0.8],"confidence":0.9}],"lanes":[{"points":[[0.5,0.4],[0.5,1.0]],"kind":"solid","confidence":0.9}]}
+{"frame_seq":5,"capture_ns":2500000000,"vehicles":[{"bbox":[0.52,0.5,0.72,0.8],"confidence":0.9}],"lanes":[{"points":[[0.5,0.4],[0.5,1.0]],"kind":"solid","confidence":0.9}]}

@@ -1,0 +1,23 @@
+{
+  "solid_crossing": [
+    "left_to_right"
+  ],
+  "solid_crossing_reverse": [
+    "right_to_left"
+  ],
+  "dashed_line": [],
+  "unknown_line": [],
+  "camera_pan": [],
+  "own_turn": [],
+  "jitter": [],
+  "single_outlier": [],
+  "short_occlusion": [],
+  "long_gap": [],
+  "ambiguous_tracks": [],
+  "dropped_frames": [
+    "left_to_right"
+  ],
+  "duplicate": [
+    "left_to_right"
+  ]
+}
