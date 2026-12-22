@@ -7,6 +7,8 @@ pub const CONTRACT_VERSION: u32 = 1;
 pub const MAX_VEHICLES: usize = 64;
 pub const MAX_LANES: usize = 16;
 pub const MAX_LANE_POINTS: usize = 64;
+/// Upper bound for one JSON Lines record; larger input is rejected before parsing.
+pub const MAX_LINE_BYTES: usize = 128 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -80,6 +82,8 @@ pub enum FeedError {
     UnsupportedVersion,
     InvalidObservation,
     StaleFrame,
+    /// The session was stopped; no further frames are accepted.
+    ClosedSession,
 }
 
 impl std::fmt::Display for FeedError {
@@ -88,6 +92,7 @@ impl std::fmt::Display for FeedError {
             Self::UnsupportedVersion => "unsupported_version",
             Self::InvalidObservation => "invalid_observation",
             Self::StaleFrame => "stale_frame",
+            Self::ClosedSession => "closed_session",
         })
     }
 }
