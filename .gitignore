@@ -5,3 +5,8 @@ local.properties
 .idea/
 /app/src/main/assets/efficientdet_lite0.tflite
 /app/src/main/assets/*.download
+target/
+__pycache__/
+.venv/
+*.so
+.dart_tool/

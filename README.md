@@ -12,7 +12,7 @@ OpenRoadEye is an experimental road perception project for smartphones. Our firs
 
 ## What works in the source today
 
-The legacy Android proof of concept is Java/CameraX. It is retained as the comparison baseline while the target architecture is designed.
+The Java/CameraX proof of concept is the comparison baseline. The [shared Rust core](docs/CORE.md) also runs synthetic replay through Python and a Flutter/Dart bridge validated on Linux desktop.
 
 | Component | Current implementation | What remains to be tested |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ The legacy Android proof of concept is Java/CameraX. It is retained as the compa
 | Lane markings | Brightness, color and continuity heuristic with relative target movement | Solid vs dashed lines, bends, shadows and camera motion |
 | Korean plates | Bundled ML Kit OCR on the lower part of the vehicle, approximately once a second | Exact text, readability and correct vehicle association |
 
-Source compilation and four focused unit tests are recorded in [VALIDATION.md](VALIDATION.md). APK packaging, installation and real-world accuracy remain unverified. The analysis request cap of 10 per second is not a measured frame rate. The prototype cannot provide driving guidance or establish a legal violation.
+Source compilation and four focused unit tests are recorded in [VALIDATION.md](VALIDATION.md). The [Android CI candidate](https://github.com/yeongseon/openroadeye/pull/18) built the debug APK and ran unit tests. Physical installation and on-road accuracy still need verification. The analysis request cap of 10 per second is not a measured frame rate. The prototype cannot provide driving guidance or establish a legal violation.
 
 ## Try the Android prototype
 
@@ -48,7 +48,7 @@ The first comparison is simple. Can the phone tell a vehicle crossing a marking 
 
 ## Target architecture and roadmap
 
-Flutter (Dart) provides the shared Android/iOS UI. Native Kotlin/Java and Swift adapters own cameras and device inference. Rust provides the reusable temporal perception/event core; Python with uv supports training and offline evaluation via PyO3. Flutter-Rust bindings carry small observations and results, not camera frames. This is the approved direction, **not an implemented cross-platform app**. Model/runtime selection depends on device measurements and rights review.
+Flutter (Dart) provides the shared Android/iOS UI. Native Kotlin/Java and Swift adapters own cameras and device inference. Rust provides the reusable temporal perception/event core; Python with uv supports training and offline evaluation via PyO3. Flutter-Rust bindings carry small observations and results, not camera frames. The desktop bridge supports synthetic replay. The mobile app and platform packaging have separate validation gates. Model/runtime selection depends on device measurements and rights review.
 
 1. Reproduce and benchmark the existing Android baseline.
 2. Build the shared Rust contracts and Flutter shell; validate Android and iPhone independently.
