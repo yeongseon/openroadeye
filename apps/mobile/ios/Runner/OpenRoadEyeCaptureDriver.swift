@@ -68,6 +68,11 @@ final class CapturePreviewView: UIView {
         updateOrientation()
     }
 
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        updateOrientation()
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         updateOrientation()

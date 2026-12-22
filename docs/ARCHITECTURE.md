@@ -1,6 +1,6 @@
 # Cross-platform architecture
 
-The Java Android app is the comparison baseline. The [Flutter prototype](../apps/mobile/README.md) adds Android CameraX preview, bounded diagnostics and synthetic replay through the shared Rust library. Physical-device and iOS integration gates remain open.
+The Java Android app is the comparison baseline. The [Flutter prototype](../apps/mobile/README.md) adds Android CameraX preview, bounded diagnostics and synthetic replay through the shared Rust library. The iOS AVFoundation binding (#14) is implemented as source and shares the Android MethodChannel protocol; it has not yet been compiled or run on a Mac. Physical-device gates remain open for both platforms.
 
 ## Context and boundaries
 

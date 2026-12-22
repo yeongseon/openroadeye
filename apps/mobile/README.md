@@ -6,13 +6,13 @@ Minimal Flutter shell: Start/Stop, a passive rear-camera preview, bounded diagno
 
 | Item | State |
 | --- | --- |
-| Linux Flutter analysis and tests | No analysis issues and 31 tests passed |
+| Linux Flutter analysis and tests | No analysis issues and 51 tests passed (includes the iOS gateway tests and the real-bridge replay with an unsupported camera) |
 | Linux Rust integration | Native library replay matched the canonical solid-crossing fixture |
 | Android arm64 debug APK (SDK 36) | Built with the Rust shared library and verified CameraX classes |
 | Android permissions | APK contains the camera and internal receiver permissions. INTERNET is absent |
 | Android API 34 emulator, airplane mode | Both APKs installed and launched. The Flutter app displayed the synthetic candidate, started virtual camera preview, reported frames and returned to Ready after Stop |
 | Real device preview, lifecycle, performance, thermal | **not run (pending)**; gated on a real device and #3/#6 |
-| iOS | **not implemented**; `UnsupportedCameraGateway` is used (#14) |
+| iOS binding (#14) | Xcode 27 built an unsigned arm64 simulator app with both Rust FFI entry points in its debug image. Linux app tests passed (51). Simulator execution and physical iPhone validation are pending |
 
 ## Layout
 
@@ -62,10 +62,37 @@ flutter build apk --debug --target-platform android-arm64
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
 ```
 
+## iOS simulator build (#14)
+
+Same Dart `CameraGateway` and MethodChannel `openroadeye/camera` as Android, plus `isSupported` (rear camera present). The intended no-camera fallback presents the unavailable-camera state and leaves synthetic replay available. Linux tests exercise that fallback and real Rust replay.
+
+- `lib/src/camera/channel_camera_gateway.dart`: shared channel layer. `android_camera_gateway.dart` and `ios_camera_gateway.dart` only add support detection and the preview (`AndroidView` / `UiKitView`, view type `openroadeye/camera_preview`).
+- `ios/Runner/OpenRoadEyeCaptureDriver.swift`: AVFoundation session, latest-frame-only output, counters only, stops on `didEnterBackground`.
+- `ios/Runner/OpenRoadEyeCameraPlugin.swift`: channel handler and preview factory, registered from `AppDelegate.didInitializeImplicitFlutterEngine` (UIScene lifecycle).
+- `ios/Runner/Info.plist`: `NSCameraUsageDescription` only. No microphone, location, background modes or network keys.
+- `tool/build_ios_native.sh` builds `libopenroadeye_mobile.a` (arm64) from the pinned Rust bridge with `cargo rustc --crate-type staticlib`, so `Cargo.toml` stays `cdylib` + `rlib` for Android and host tests. `ios/Flutter/OpenRoadEyeNative.xcconfig` force-loads it, keeps symbols (`STRIP_STYLE=non-global`, no dead-code stripping) and disables signing for the simulator. Dart loads it with `ExternalLibrary.process` (flutter_rust_bridge 2.13.0).
+
+Mac verification (Flutter 3.50.4, Xcode, rustup with `aarch64-apple-ios-sim` and `aarch64-apple-ios`), from the repository root:
+
+```sh
+rustup target add aarch64-apple-ios-sim aarch64-apple-ios
+bash apps/mobile/tool/build_ios_native.sh                 # SDK=both also builds the device library
+cd apps/mobile
+flutter pub get --enforce-lockfile
+flutter build ios --simulator --debug --no-codesign
+app=build/ios/iphonesimulator/Runner.app
+image="$app/Runner"
+if test -f "$app/Runner.debug.dylib"; then image="$app/Runner.debug.dylib"; fi
+nm -gU "$image" | grep -E 'frb_pde_ffi_dispatcher_primary|frb_get_rust_content_hash'
+plutil -p "$app/Info.plist" | grep -E "Usage|Background"
+```
+
+The simulator build and symbol checks passed. Simulator replay and physical iPhone checks for preview, permission prompts, interruptions, background stop, signing and performance remain open.
+
 ## Open gates
 
-Physical device validation against the Java baseline (#3), model and detector approval (#6), and iOS integration (#14). Debug packaging is verified for Android arm64.
+Physical device validation against the Java baseline (#3), model and detector approval (#6), and iOS simulator replay and physical iPhone validation. Debug packaging is verified for Android arm64 and the arm64 iOS simulator.
 
 ## 요약 (한국어)
 
-Start/Stop, 후면 카메라 미리보기(프레임은 네이티브에만 존재), 제한된 진단 카운터, 명시적 합성 재생(Rust 브리지 #19) 후보 목록만 있는 최소 Flutter 앱입니다. 탐지·OCR·오디오·저장·네트워크는 없습니다. Linux 호스트에서 분석과 테스트 31개를 통과했습니다. Android arm64 디버그 APK에 Rust 라이브러리와 CameraX 클래스가 포함됐으며 인터넷 권한이 없는 것을 확인했습니다. API 34 에뮬레이터를 비행기 모드로 전환해 기존 앱과 Flutter 앱을 설치·실행하고, Flutter 합성 후보와 가상 카메라 시작·종료를 확인했습니다. 실기기 검증과 iOS 연동은 남아 있습니다.
+Start/Stop, 후면 카메라 미리보기(프레임은 네이티브에만 존재), 제한된 진단 카운터, 명시적 합성 재생(Rust 브리지 #19) 후보 목록만 있는 최소 Flutter 앱입니다. 탐지·OCR·오디오·저장·네트워크는 없습니다. Linux 호스트에서 분석과 테스트 51개를 통과했습니다. Android arm64 디버그 APK에 Rust 라이브러리와 CameraX 클래스가 포함됐으며 인터넷 권한이 없는 것을 확인했습니다. API 34 에뮬레이터를 비행기 모드로 전환해 기존 앱과 Flutter 앱을 설치·실행하고, Flutter 합성 후보와 가상 카메라 시작·종료를 확인했습니다. iOS는 AVFoundation을 같은 Flutter 카메라 계약에 연결했습니다. 맥 Xcode 27에서 서명 없는 arm64 시뮬레이터 앱을 빌드하고 Rust FFI 심볼 두 개를 확인했습니다. 시뮬레이터 재생과 실제 iPhone 검증은 남아 있습니다. Android 실기기 검증도 남아 있습니다.

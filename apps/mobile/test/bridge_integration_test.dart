@@ -6,6 +6,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openroadeye_mobile/src/camera/camera_gateway.dart';
 import 'package:openroadeye_mobile/src/replay/replay_engine.dart';
 import 'package:openroadeye_mobile/src/replay/synthetic_fixture.dart';
 import 'package:openroadeye_mobile/src/session_controller.dart';
@@ -22,16 +23,16 @@ void main() {
     expect(
       File(path).existsSync(),
       isTrue,
-      reason: 'native library missing: cargo build --locked -p openroadeye-mobile',
+      reason:
+          'native library missing: cargo build --locked -p openroadeye-mobile',
     );
     engine = BridgeReplayEngine(libraryPath: path);
     await engine.init();
   });
 
   test('embedded synthetic replay equals the shared fixture', () {
-    final fixture = File(
-      '../../fixtures/replay/solid_crossing.jsonl',
-    ).readAsStringSync();
+    final fixture = File('../../fixtures/replay/solid_crossing.jsonl')
+        .readAsStringSync();
     expect(syntheticSolidCrossingJsonl, fixture);
   });
 
@@ -55,8 +56,27 @@ void main() {
     expect(await engine.replaySynthetic(), hasLength(1)); // still usable
   });
 
+  test(
+    'unsupported camera (iOS simulator) still replays through the real bridge',
+    () async {
+      final controller = SessionController(
+        camera: const UnsupportedCameraGateway(),
+        replayEngine: engine,
+      );
+      await controller.initialize();
+      expect(controller.phase, Phase.unsupported);
+      await controller.runReplay();
+      expect(controller.candidates, hasLength(1));
+      expect(controller.replayFailed, isFalse);
+      controller.dispose();
+    },
+  );
+
   test('controller with the real engine: replay then stop clears', () async {
-    final controller = SessionController(camera: FakeCamera(), replayEngine: engine);
+    final controller = SessionController(
+      camera: FakeCamera(),
+      replayEngine: engine,
+    );
     await controller.initialize();
     expect(controller.phase, Phase.idle);
     await controller.runReplay();
