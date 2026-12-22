@@ -32,7 +32,7 @@ sh gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-On Windows use `gradlew.bat` instead of `sh gradlew`. The **Android PoC build** workflow is manual; do not dispatch until the existing unchecked APK upload is reviewed in [#7](https://github.com/yeongseon/openroadeye/issues/7). Prefer local builds. Existing builds may still show the legacy app label, package ID and artifact names.
+On Windows use `gradlew.bat` instead of `sh gradlew`. The **Android PoC checks** workflow builds, tests and inspects the APK on relevant pull requests and pushes to main, and can also be run manually. It does not upload the APK. Existing builds may still show the legacy app label, package ID and artifact names.
 
 1. Start stationary, grant camera permission and use a synthetic plate or an authorized sample scene. Try airplane mode after installation.
 2. Green marks the OCR target, blue marks other vehicles and yellow marks a possible line. Two matching OCR readings can still be wrong.
