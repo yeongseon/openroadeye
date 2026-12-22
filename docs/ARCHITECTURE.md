@@ -1,6 +1,6 @@
 # Cross-platform architecture
 
-Status: target architecture agreed in principle; interfaces below are proposals to validate in spikes. Current implementation: root Java Android Gradle app. No Flutter, Rust or iOS code exists yet.
+Status: target architecture agreed in principle; interfaces below are proposals to validate in spikes. Current implementation: root Java Android Gradle app. The Rust core, PyO3 binding and a UI-free Flutter/Dart bridge package (`packages/openroadeye_bridge`, see [CORE](CORE.md)) exist; no Flutter app, native camera adapter or iOS code exists yet.
 
 ## Context and boundaries
 

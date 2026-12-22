@@ -9,3 +9,4 @@ target/
 __pycache__/
 .venv/
 *.so
+.dart_tool/

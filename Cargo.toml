@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/python_bridge"]
+members = ["crates/core", "crates/python_bridge", "crates/mobile_bridge"]
 default-members = ["crates/core"]
 
 [workspace.package]

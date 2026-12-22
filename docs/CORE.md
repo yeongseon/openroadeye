@@ -18,5 +18,20 @@ python3 fixtures/generate.py
 cd crates/python_bridge && uv sync && uv run pytest
 ```
 
+## Flutter/Dart bridge (#10)
+`crates/mobile_bridge` (crate `openroadeye-mobile`, cdylib `libopenroadeye_mobile`) wraps the core with `flutter_rust_bridge` **2.13.0**, pinned identically in the crate (`=2.13.0`), `packages/openroadeye_bridge/pubspec.yaml` and the codegen binary (the tool refuses to run on a different version). `packages/openroadeye_bridge` is a plain reusable Flutter package (no UI, camera, platform folders or app); #11 consumes it. The hand-written API is only `crates/mobile_bridge/src/api.rs`; `src/frb_generated.rs` and `lib/src/rust/*.dart` are generated, committed and must not be edited. There is no hand-written `unsafe`.
+
+Dart surface: `initOpenRoadEyeBridge({libraryPath})`, `replay(jsonl:)`, `BridgeSession.newSession(headerJson:)` (sync), `feed(frameJson:)`, `stop()`, `isClosed`, `dispose()`; results are `RoadEvent` (BigInt ids/timestamps) and errors are thrown `BridgeError` values (`unsupportedVersion`, `invalidObservation`, `staleFrame`, `closedSession`). Same JSON Lines text as Rust/Python; no frames or pixels cross the boundary. Rust panics are caught by the generated glue and become a Dart `PanicException`. `RoadEvent.motionChecked` is the existing core flag, i.e. a bounded evidence flag meaning "a motion sample accompanied the confirming frame"; it is not a calibrated probability. The shared wire output is unchanged. A confidence value or quality flags need a separate documented contract change (not done here).
+
+```sh
+cargo build --locked -p openroadeye-mobile          # native library -> target/debug/libopenroadeye_mobile.so
+cd packages/openroadeye_bridge && flutter pub get && flutter test   # needs the library built first
+```
+Native library load: tests load `../../target/debug/libopenroadeye_mobile.so`, or the path in `OPENROADEYE_BRIDGE_LIB`; a missing library fails the test run. Apps pass an explicit path or rely on the platform default loader. The tests run every `fixtures/replay/*.jsonl` through `replay` and through a `BridgeSession` fed line by line, compare directions to `expected.json` (the golden shared with Rust and Python) and check replay==session, motion flag, bad input and retry, exact line cap, stale frames, stop idempotence, closed sessions and session independence. They run on a Linux desktop host only; Android/iOS packaging of the library is #11/#14.
+
+Regeneration (needs `flutter_rust_bridge_codegen` 2.13.0 and `flutter` on `PATH`; run from anywhere): `bash packages/openroadeye_bridge/tool/generate.sh`, then rebuild and test. Output is deterministic (re-running produced identical files). Web glue is disabled (`--no-web`).
+
+Boundary timing (optional, local, not a CI gate): `cargo build --locked --release -p openroadeye-mobile` then `flutter test tool/boundary_timing.dart` in the package. It times the Dart `feed` round trip on one synthetic frame (1 vehicle, 1 lane). A single desktop run gave a median of about 0.17 ms and p95 about 0.21 ms (release build, unspecified Linux desktop; not a phone result and not evidence for the real-time target).
+
 ## Not implemented yet
-Flutter binding (`flutter_rust_bridge`; no Flutter SDK was used for this slice), Dart replay, `poll_results` and bounded result queues, `unavailable_runtime`, boundary overhead measurement, event confidence and quality flags, session identifiers and capture transform, aggregate metrics. The core does not detect camera motion by itself when no motion sample is given; a marking that moves slowly with the camera is handled only by comparing vehicle and marking positions in the same frame.
+`poll_results` and bounded result queues, `unavailable_runtime`, device timing, event confidence values and quality flags beyond `motionChecked`, session identifiers and capture transform, aggregate metrics, Android/iOS library packaging. The core does not detect camera motion by itself when no motion sample is given; a marking that moves slowly with the camera is handled only by comparing vehicle and marking positions in the same frame.
