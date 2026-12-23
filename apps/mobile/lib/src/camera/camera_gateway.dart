@@ -57,8 +57,9 @@ class CameraGatewayException implements Exception {
   String toString() => 'CameraGatewayException($code)';
 }
 
-/// Platform-agnostic camera boundary. Android implements it with CameraX; a
-/// Swift/AVFoundation implementation (#14) can implement the same contract.
+/// Platform-agnostic camera boundary. Android implements it with CameraX and
+/// iOS with AVFoundation, both over the shared `ChannelCameraGateway`
+/// MethodChannel protocol.
 ///
 /// Contract:
 ///  * The native side owns the camera and every frame. The preview is a
@@ -86,7 +87,7 @@ abstract class CameraGateway {
   Widget buildPreview(BuildContext context);
 }
 
-/// Used where no camera implementation exists (for example iOS before #14).
+/// Used where no camera implementation exists (web and desktop).
 class UnsupportedCameraGateway implements CameraGateway {
   const UnsupportedCameraGateway();
 

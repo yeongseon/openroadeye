@@ -15,9 +15,18 @@ export 'src/rust/api.dart'
 /// Loads the native library and initializes the bridge. Linux desktop is
 /// verified using an explicit library path. Mobile callers need a packaged
 /// native library for their platform.
-Future<void> initOpenRoadEyeBridge({String? libraryPath}) =>
-    OpenRoadEyeBridge.init(
-      externalLibrary: libraryPath == null
-          ? null
-          : ExternalLibrary.open(libraryPath),
-    );
+///
+/// [processSymbols] resolves the generated symbols from the running process
+/// (`ExternalLibrary.process`). Use it where the Rust library is a static
+/// library linked into the app executable (iOS); it takes precedence over
+/// [libraryPath].
+Future<void> initOpenRoadEyeBridge({
+  String? libraryPath,
+  bool processSymbols = false,
+}) => OpenRoadEyeBridge.init(
+  externalLibrary: processSymbols
+      ? ExternalLibrary.process(iKnowHowToUseIt: true)
+      : libraryPath == null
+      ? null
+      : ExternalLibrary.open(libraryPath),
+);

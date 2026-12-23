@@ -1,0 +1,13 @@
+// Links the Rust bridge as a static library (built by tool/build_ios_native.sh into
+// ios/Frameworks/openroadeye/<sdk>/, git-ignored). Dart reaches the generated FRB symbols
+// through ExternalLibrary.process(), so they must stay in the executable's symbol table:
+//  * -force_load keeps every object, including symbols nothing in Swift references;
+//  * dead-code stripping is off and the strip style keeps global symbols.
+// The prebuilt library is arm64 only (native Apple silicon simulator or device).
+OPENROADEYE_NATIVE_LIB = $(SRCROOT)/Frameworks/openroadeye/$(PLATFORM_NAME)/libopenroadeye_mobile.a
+OTHER_LDFLAGS = $(inherited) -force_load "$(OPENROADEYE_NATIVE_LIB)"
+DEAD_CODE_STRIPPING = NO
+STRIP_STYLE = non-global
+EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64
+// Simulator builds never need signing.
+CODE_SIGNING_ALLOWED[sdk=iphonesimulator*] = NO

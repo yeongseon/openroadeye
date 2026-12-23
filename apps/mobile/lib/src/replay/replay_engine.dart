@@ -49,12 +49,17 @@ abstract class ReplayEngine {
 class BridgeReplayEngine implements ReplayEngine {
   BridgeReplayEngine({
     this.libraryPath,
+    this.processSymbols = false,
     this.jsonl = syntheticSolidCrossingJsonl,
   });
 
   /// Explicit library path. Null uses the platform default loader (Android:
   /// `libopenroadeye_mobile.so` from jniLibs).
   final String? libraryPath;
+
+  /// True when the Rust library is statically linked into the executable
+  /// (iOS): symbols are resolved from the process, not a file.
+  final bool processSymbols;
   final String jsonl;
 
   // The generated bridge is initialised once per process.
@@ -64,6 +69,7 @@ class BridgeReplayEngine implements ReplayEngine {
   Future<void> init() async {
     final pending = _initialised ??= initOpenRoadEyeBridge(
       libraryPath: libraryPath,
+      processSymbols: processSymbols,
     );
     try {
       await pending;
