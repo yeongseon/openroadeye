@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "openroadeye-ml"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["openroadeye"]
+
+[project.scripts]
+openroadeye-eval = "openroadeye_ml.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv.sources]
+openroadeye = { path = "../crates/python_bridge" }
+
+[tool.hatch.build.targets.wheel]
+packages = ["openroadeye_ml"]
