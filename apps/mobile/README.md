@@ -12,7 +12,7 @@ Minimal Flutter shell: Start/Stop, a passive rear-camera preview, bounded diagno
 | Android permissions | APK contains the camera and internal receiver permissions. INTERNET is absent |
 | Android API 34 emulator, airplane mode | Both APKs installed and launched. The Flutter app displayed the synthetic candidate, started virtual camera preview, reported frames and returned to Ready after Stop |
 | Real device preview, lifecycle, performance, thermal | **not run (pending)**; gated on a real device and #3/#6 |
-| iOS binding (#14) | Xcode 27 built an unsigned arm64 simulator app with both Rust FFI entry points in its debug image. Linux app tests passed (51). Simulator execution and physical iPhone validation are pending |
+| iOS binding (#14) | Xcode 27 built an unsigned arm64 simulator app with both Rust FFI entry points in its debug image. Linux app tests passed (51). iOS 26.2 simulator replay returned one left-to-right candidate through the linked Rust bridge. Physical iPhone validation is pending |
 
 ## Layout
 
@@ -87,12 +87,12 @@ nm -gU "$image" | grep -E 'frb_pde_ffi_dispatcher_primary|frb_get_rust_content_h
 plutil -p "$app/Info.plist" | grep -E "Usage|Background"
 ```
 
-The simulator build and symbol checks passed. Simulator replay and physical iPhone checks for preview, permission prompts, interruptions, background stop, signing and performance remain open.
+The arm64 iOS 26.2 simulator ran a smoke entrypoint using the app's camera gateway and replay engine. The camera was unavailable and the linked Rust engine returned one left-to-right candidate from the bundled synthetic fixture. Physical iPhone checks for preview, permission prompts, interruptions, background stop, signing and performance remain open.
 
 ## Open gates
 
-Physical device validation against the Java baseline (#3), model and detector approval (#6), and iOS simulator replay and physical iPhone validation. Debug packaging is verified for Android arm64 and the arm64 iOS simulator.
+Physical device validation against the Java baseline (#3), model and detector approval (#6), and physical iPhone validation. Debug packaging is verified for Android arm64 and the arm64 iOS simulator.
 
 ## 요약 (한국어)
 
-Start/Stop, 후면 카메라 미리보기(프레임은 네이티브에만 존재), 제한된 진단 카운터, 명시적 합성 재생(Rust 브리지 #19) 후보 목록만 있는 최소 Flutter 앱입니다. 탐지·OCR·오디오·저장·네트워크는 없습니다. Linux 호스트에서 분석과 테스트 51개를 통과했습니다. Android arm64 디버그 APK에 Rust 라이브러리와 CameraX 클래스가 포함됐으며 인터넷 권한이 없는 것을 확인했습니다. API 34 에뮬레이터를 비행기 모드로 전환해 기존 앱과 Flutter 앱을 설치·실행하고, Flutter 합성 후보와 가상 카메라 시작·종료를 확인했습니다. iOS는 AVFoundation을 같은 Flutter 카메라 계약에 연결했습니다. 맥 Xcode 27에서 서명 없는 arm64 시뮬레이터 앱을 빌드하고 Rust FFI 심볼 두 개를 확인했습니다. 시뮬레이터 재생과 실제 iPhone 검증은 남아 있습니다. Android 실기기 검증도 남아 있습니다.
+Start/Stop, 후면 카메라 미리보기(프레임은 네이티브에만 존재), 제한된 진단 카운터, 명시적 합성 재생(Rust 브리지 #19) 후보 목록만 있는 최소 Flutter 앱입니다. 탐지·OCR·오디오·저장·네트워크는 없습니다. Linux 호스트에서 분석과 테스트 51개를 통과했습니다. Android arm64 디버그 APK에 Rust 라이브러리와 CameraX 클래스가 포함됐으며 인터넷 권한이 없는 것을 확인했습니다. API 34 에뮬레이터를 비행기 모드로 전환해 기존 앱과 Flutter 앱을 설치·실행하고, Flutter 합성 후보와 가상 카메라 시작·종료를 확인했습니다. iOS는 AVFoundation을 같은 Flutter 카메라 계약에 연결했습니다. 맥 Xcode 27에서 서명 없는 arm64 시뮬레이터 앱을 빌드하고 Rust FFI 심볼 두 개를 확인했습니다. iOS 26.2 시뮬레이터에서 Rust 합성 재생 결과로 좌→우 후보 1건을 확인했습니다. 실제 iPhone 검증은 남아 있습니다. Android 실기기 검증도 남아 있습니다.
