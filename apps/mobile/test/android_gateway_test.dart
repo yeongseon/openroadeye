@@ -82,6 +82,65 @@ void main() {
     );
   });
 
+  test('analyzer stats decode and are clamped', () {
+    final d = CameraDiagnostics.fromMap({
+      'analysisFps': 4.75,
+      'callbackLastMs': 0.2,
+      'callbackMeanMs': 0.5,
+      'callbackP50Ms': 0.3,
+      'callbackP95Ms': 0.9,
+      'callbackMaxMs': 9e9,
+      'latencySamples': 32,
+    });
+    expect(d.analysisFps, 4.75);
+    expect(d.callbackLastMs, 0.2);
+    expect(d.callbackMeanMs, 0.5);
+    expect(d.callbackP50Ms, 0.3);
+    expect(d.callbackP95Ms, 0.9);
+    expect(d.callbackMaxMs, maxDiagnosticMillis);
+    expect(d.latencySamples, 32);
+    expect(
+      CameraDiagnostics.fromMap({'analysisFps': 1e9}).analysisFps,
+      maxDiagnosticFps,
+    );
+    expect(CameraDiagnostics.fromMap({'analysisFps': -3}).analysisFps, 0);
+    expect(
+      CameraDiagnostics.fromMap({'latencySamples': 1 << 40}).latencySamples,
+      maxLatencySamples,
+    );
+  });
+
+  test('missing or invalid stats are unavailable, not zero', () {
+    final d = CameraDiagnostics.fromMap({
+      'analyzedFrames': 5,
+      'analysisFps': double.nan,
+      'callbackMeanMs': 'fast',
+      'latencySamples': 3,
+    });
+    expect(d.analysisFps, isNull);
+    expect(d.callbackMeanMs, isNull);
+    expect(d.callbackLastMs, isNull);
+    // Latency without any sample is never trusted.
+    final none = CameraDiagnostics.fromMap({
+      'callbackLastMs': 1.0,
+      'callbackMeanMs': 1.0,
+      'callbackMaxMs': 1.0,
+    });
+    expect(none.callbackLastMs, isNull);
+    expect(none.callbackMeanMs, isNull);
+    expect(none.callbackMaxMs, isNull);
+    expect(none.latencySamples, 0);
+  });
+
+  test('dropped and receive counts are not decoded', () {
+    final d = CameraDiagnostics.fromMap({
+      'droppedFrames': 99,
+      'receivedFrames': 99,
+      'receiveFps': 30.0,
+    });
+    expect(d, const CameraDiagnostics());
+  });
+
   test('unsupported gateway never starts', () async {
     const gateway = UnsupportedCameraGateway();
     expect(await gateway.isSupported(), isFalse);

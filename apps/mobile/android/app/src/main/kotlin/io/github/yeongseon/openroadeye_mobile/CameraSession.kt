@@ -24,7 +24,8 @@ import java.util.concurrent.atomic.AtomicLong
  * Rules (all state below except the counters is touched on the main thread):
  *  - Frames never leave native code. The analyzer only counts and reads the
  *    buffer size; it copies nothing and always closes the [androidx.camera.core.ImageProxy].
- *  - Analysis uses STRATEGY_KEEP_ONLY_LATEST (queue of one).
+ *  - Analysis uses STRATEGY_KEEP_ONLY_LATEST (queue of one). CameraX has no
+ *    public dropped/received counter, so none is reported (see [AnalyzerStats]).
  *  - [generation] advances on every start/stop/detach/shutdown. A start whose
  *    callback arrives for an older generation returns without binding, so a
  *    cancelled or disposed session can never be resurrected.
@@ -50,6 +51,7 @@ class CameraSession(private val context: Context) {
     @Volatile private var width = 0
     @Volatile private var height = 0
     private val analyzed = AtomicLong(0)
+    private val stats = AnalyzerStats()
 
     // ---- attachment -------------------------------------------------------
 
@@ -145,6 +147,7 @@ class CameraSession(private val context: Context) {
         releaseCamera()
         val gen = ++generation
         analyzed.set(0)
+        stats.reset()
         width = 0
         height = 0
         pending = PendingStart(gen, done)
@@ -190,6 +193,7 @@ class CameraSession(private val context: Context) {
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
             .build()
         analysisCase.setAnalyzer(executor) { image ->
+            val startedAt = System.nanoTime()
             try {
                 // Counting only: no pixel access, no copy.
                 if (gen == generation) {
@@ -199,6 +203,8 @@ class CameraSession(private val context: Context) {
                 }
             } finally {
                 image.close()
+                // Callback body only; explicitly not end-to-end or model latency.
+                if (gen == generation) stats.record(startedAt, System.nanoTime() - startedAt)
             }
         }
         try {
@@ -253,12 +259,14 @@ class CameraSession(private val context: Context) {
     // ---- diagnostics ------------------------------------------------------
 
     /** Small counters only. */
-    fun diagnostics(): Map<String, Any> = mapOf(
-        "analyzedFrames" to analyzed.get().coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-        "width" to width,
-        "height" to height,
-        "previewStreaming" to streaming,
-    )
+    fun diagnostics(): Map<String, Any> {
+        val out = HashMap<String, Any>(stats.snapshot())
+        out["analyzedFrames"] = analyzed.get().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        out["width"] = width
+        out["height"] = height
+        out["previewStreaming"] = streaming
+        return out
+    }
 
     private fun requireMain() {
         check(Looper.myLooper() == Looper.getMainLooper()) { "main thread only" }

@@ -3,10 +3,18 @@ import 'package:flutter/widgets.dart';
 /// Upper bounds applied to every value that crosses the platform boundary.
 const int maxDiagnosticCount = 0x7fffffff;
 const int maxDiagnosticDimension = 16384;
+const double maxDiagnosticFps = 1000;
+const double maxDiagnosticMillis = 60000;
+const int maxLatencySamples = 1024;
 
 /// Small, bounded metadata describing the native camera session.
 ///
 /// No pixels, frames or image buffers ever cross into Dart; only these counts.
+///
+/// `null` for [analysisFps] and the `callback*Ms` values means *unavailable*
+/// (not enough samples, or the platform cannot observe it); it is never zero.
+/// Dropped-frame and camera-receive counts are deliberately absent: CameraX
+/// exposes neither for `STRATEGY_KEEP_ONLY_LATEST`.
 @immutable
 class CameraDiagnostics {
   const CameraDiagnostics({
@@ -14,6 +22,13 @@ class CameraDiagnostics {
     this.width = 0,
     this.height = 0,
     this.previewStreaming = false,
+    this.analysisFps,
+    this.callbackLastMs,
+    this.callbackMeanMs,
+    this.callbackMaxMs,
+    this.callbackP50Ms,
+    this.callbackP95Ms,
+    this.latencySamples = 0,
   });
 
   /// Defensive parse of a platform reply. Unknown keys and wrong types are
@@ -21,12 +36,25 @@ class CameraDiagnostics {
   factory CameraDiagnostics.fromMap(Map<Object?, Object?>? map) {
     int bounded(Object? v, int max) =>
         v is num && v.isFinite ? v.toInt().clamp(0, max) : 0;
+    double? optional(Object? v, double max) =>
+        v is num && v.isFinite ? v.toDouble().clamp(0.0, max) : null;
     if (map == null) return const CameraDiagnostics();
+    final samples = bounded(map['latencySamples'], maxLatencySamples);
+    // Latency values without any sample would be invented; drop them.
+    double? latency(String key) =>
+        samples > 0 ? optional(map[key], maxDiagnosticMillis) : null;
     return CameraDiagnostics(
       analyzedFrames: bounded(map['analyzedFrames'], maxDiagnosticCount),
       width: bounded(map['width'], maxDiagnosticDimension),
       height: bounded(map['height'], maxDiagnosticDimension),
       previewStreaming: map['previewStreaming'] == true,
+      analysisFps: optional(map['analysisFps'], maxDiagnosticFps),
+      callbackLastMs: latency('callbackLastMs'),
+      callbackMeanMs: latency('callbackMeanMs'),
+      callbackMaxMs: latency('callbackMaxMs'),
+      callbackP50Ms: latency('callbackP50Ms'),
+      callbackP95Ms: latency('callbackP95Ms'),
+      latencySamples: samples,
     );
   }
 
@@ -35,17 +63,50 @@ class CameraDiagnostics {
   final int height;
   final bool previewStreaming;
 
+  /// Analyzer callbacks per second over a bounded rolling window of recent
+  /// callbacks. Not a camera receive rate.
+  final double? analysisFps;
+
+  /// Time spent inside the native analyzer callback (last, mean, max, p50 and p95 over the
+  /// rolling window). Not capture-to-result, end-to-end or model latency.
+  final double? callbackLastMs;
+  final double? callbackMeanMs;
+  final double? callbackMaxMs;
+  final double? callbackP50Ms;
+  final double? callbackP95Ms;
+
+  /// Number of callbacks currently in the rolling window.
+  final int latencySamples;
+
   @override
   bool operator ==(Object other) =>
       other is CameraDiagnostics &&
       other.analyzedFrames == analyzedFrames &&
       other.width == width &&
       other.height == height &&
-      other.previewStreaming == previewStreaming;
+      other.previewStreaming == previewStreaming &&
+      other.analysisFps == analysisFps &&
+      other.callbackLastMs == callbackLastMs &&
+      other.callbackMeanMs == callbackMeanMs &&
+      other.callbackMaxMs == callbackMaxMs &&
+      other.callbackP50Ms == callbackP50Ms &&
+      other.callbackP95Ms == callbackP95Ms &&
+      other.latencySamples == latencySamples;
 
   @override
-  int get hashCode =>
-      Object.hash(analyzedFrames, width, height, previewStreaming);
+  int get hashCode => Object.hash(
+    analyzedFrames,
+    width,
+    height,
+    previewStreaming,
+    analysisFps,
+    callbackLastMs,
+    callbackMeanMs,
+    callbackMaxMs,
+    callbackP50Ms,
+    callbackP95Ms,
+    latencySamples,
+  );
 }
 
 /// Failure reported by a platform camera implementation.
