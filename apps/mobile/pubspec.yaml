@@ -1,0 +1,22 @@
+name: openroadeye_mobile
+description: OpenRoadEye mobile shell (issue #11). Passive camera preview, bounded diagnostics and synthetic replay candidates. Not a detector.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  openroadeye_bridge:
+    path: ../../packages/openroadeye_bridge
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
