@@ -103,3 +103,105 @@ def test_adapters_never_promote_unknown_labels():
         adapters.event_truth({**record, "start_ns": 3})
     with pytest.raises(adapters.SchemaError):
         adapters.lane_kind({})
+
+
+# ---- regressions: fixture goldens, identity confusion, quick returns, rates ----
+
+import hashlib
+
+import openroadeye
+
+FIXTURES = ML.parent / "fixtures" / "replay"
+STEP = 100_000_000
+CROSS = [0.38] * 3 + [0.44, 0.50, 0.56, 0.62] + [0.62] * 2
+
+
+def _replay(rows, step=STEP):
+    """rows: per frame, a list of vehicle centre x. Synthetic, one solid line at 0.5."""
+    lines = ['{"contract_version":1}']
+    for i, xs in enumerate(rows):
+        vehicles = [{"bbox": [round(x - 0.1, 3), 0.5, round(x + 0.1, 3), 0.8],
+                     "confidence": 0.9} for x in xs]
+        lines.append(json.dumps({
+            "frame_seq": i, "capture_ns": i * step, "vehicles": vehicles,
+            "lanes": [{"points": [[0.5, 0.4], [0.5, 1.0]], "kind": "solid", "confidence": 0.9}]},
+            separators=(",", ":")))
+    return "\n".join(lines) + "\n"
+
+
+def _scored(name, text, truth=(), normal=False, group=None):
+    return {"id": name, "group": group or name, "text": text, "normal_driving": normal,
+            "truth": [dict(label="event", **t) for t in truth]}
+
+
+def _directions(text):
+    return [e["direction"] for e in json.loads(openroadeye.replay_json(text))]
+
+
+def test_every_fixture_matches_golden_and_is_in_the_manifest():
+    golden = json.loads((FIXTURES / "expected.json").read_text())
+    names = {p.stem for p in FIXTURES.glob("*.jsonl")}
+    assert names == set(golden)
+    for name in names:
+        assert _directions((FIXTURES / f"{name}.jsonl").read_text()) == golden[name], name
+    runpy.run_path(str(ML / "synthetic" / "build_manifest.py"), run_name="__main__")
+    listed = json.loads((ML / "synthetic" / "manifest.json").read_text())["clips"]
+    assert {c["id"] for c in listed} == names
+    for clip in listed:  # the local copy must be byte-identical to the shared fixture
+        assert clip["sha256"] == hashlib.sha256(
+            (FIXTURES / f"{clip['id']}.jsonl").read_bytes()).hexdigest()
+
+
+def test_identity_confusion_yields_no_crossing():
+    swap = _replay([[0.3, 0.7]] * 4 + [[0.7, 0.3]] * 4)              # two vehicles exchange sides
+    passing = _replay([[a, b] for a, b in zip(CROSS, CROSS[::-1])])  # two vehicles cross paths
+    for name, text in (("swap", swap), ("passing", passing)):
+        assert _directions(text) == [], name
+    report = cli.evaluate([_scored("swap", swap, normal=True),
+                           _scored("pass", passing, normal=True)])
+    assert report["counts"]["false_positive"] == 0
+    assert report["normal_driving"]["false_alarms"] == 0
+
+
+def test_quick_return_is_suppressed_but_a_later_return_is_reported():
+    quick = _replay([[x] for x in CROSS + CROSS[::-1][1:]])
+    later = _replay([[x] for x in CROSS + [0.62] * 20 + CROSS[::-1]])
+    assert _directions(quick) == ["left_to_right"]
+    assert _directions(later) == ["left_to_right", "right_to_left"]
+    back = (len(CROSS) + 20) * STEP
+    out = dict(direction="left_to_right", start_ns=3 * STEP, end_ns=6 * STEP)
+    report = cli.evaluate([
+        _scored("quick", quick, [out, dict(direction="right_to_left", start_ns=9 * STEP,
+                                           end_ns=15 * STEP)]),
+        _scored("later", later, [out, dict(direction="right_to_left", start_ns=back + 3 * STEP,
+                                           end_ns=back + 6 * STEP)]),
+    ], tolerance_ns=STEP)
+    # Documented limitation, not hidden: the suppressed quick return counts as missed.
+    assert report["counts"]["true_positive"] == 3 and report["counts"]["missed"] == 1
+    assert report["counts"]["false_positive"] == 0 and report["counts"]["duplicate"] == 0
+
+
+def test_false_alarms_per_hour_uses_only_normal_driving_time():
+    crossing = _replay([[x] for x in CROSS])  # 0.8 s span, one crossing
+    labelled = _scored("labelled", crossing, [dict(direction="left_to_right",
+                                                   start_ns=3 * STEP, end_ns=6 * STEP)])
+    normal = _scored("normal", crossing, normal=True)
+    report = cli.evaluate([normal, labelled], tolerance_ns=STEP)
+    hours = 0.8 / 3600
+    assert report["normal_driving"]["false_alarms"] == 1
+    assert report["normal_driving"]["hours"] == pytest.approx(hours)
+    assert report["normal_driving"]["false_alarms_per_hour"] == pytest.approx(1 / hours)
+    assert report["precision"]["count"] == 1 and report["precision"]["total"] == 2
+    assert report["recall"]["value"] == 1.0
+    assert cli.evaluate([labelled], tolerance_ns=STEP)["normal_driving"]["false_alarms_per_hour"] is None
+
+
+def test_duplicate_wrong_direction_and_uncertain_scoring():
+    truth = [event(10, 20, label="event"), event(100, 110, label="uncertain")]
+    counts = metrics.match_clip(
+        [event(10, 20), event(12, 18), event(100, 110, "right_to_left")], truth, 0)
+    assert counts["duplicate"] == 1 and counts["false_positive"] == 1
+    assert counts["ignored_uncertain"] == 1 and counts["missed"] == 0
+    # An uncertain window overlapping a real event does not hide its duplicate.
+    both = [event(10, 20, label="event"), event(10, 20, label="uncertain")]
+    assert metrics.match_clip([event(10, 20), event(10, 20)], both, 0)["duplicate"] == 1
