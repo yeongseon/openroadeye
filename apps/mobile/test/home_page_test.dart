@@ -208,34 +208,92 @@ void main() {
     });
   });
 
-  group('pending start dismissal', () {
-    testWidgets('Stop while the native start is pending cannot be resurrected', (
-      tester,
-    ) async {
-      final cam = FakeCamera()..startGate = Completer<void>();
-      final (controller, _, _) = await pumpApp(tester, camera: cam);
+  group('analyzer stats visibility', () {
+    final stats = find.byKey(const Key('analyzer-stats'));
+    String statsText(WidgetTester tester) => tester.widget<Text>(stats).data!;
+
+    testWidgets('unavailable values render n/a, never zero', (tester) async {
+      final cam = FakeCamera()
+        ..diagnostics = const CameraDiagnostics(previewStreaming: true);
+      await pumpApp(tester, camera: cam);
       await tester.tap(startStop);
       await tester.pump();
-      expect(status(tester), 'Starting');
-      expect(preview, findsOneWidget);
-      expect(find.text('Stop'), findsOneWidget);
-
-      await tester.tap(startStop); // dismiss the pending start
       await tester.pump();
+      await tester.pump(_poll);
       await tester.pump();
-      expect(status(tester), 'Ready');
-      expect(preview, findsNothing);
-
-      cam.startGate!.complete(); // late completion of the stale start
-      await tester.pump();
-      await tester.pump(_poll * 3);
-      expect(status(tester), 'Ready');
-      expect(controller.phase, Phase.idle);
-      expect(preview, findsNothing);
-      expect(cam.bound, isFalse);
-      expect(cam.pollCalls, 0);
+      expect(
+        statsText(tester),
+        'Analyzer n/a/s · callback ms last n/a mean n/a max n/a p50 n/a p95 n/a '
+        '(n=0) · dropped n/a',
+      );
       await unmount(tester);
     });
+
+    testWidgets('available values are shown and cleared on Stop', (
+      tester,
+    ) async {
+      final cam = FakeCamera()
+        ..diagnostics = const CameraDiagnostics(
+          analyzedFrames: 40,
+          width: 640,
+          height: 480,
+          previewStreaming: true,
+          analysisFps: 4.96,
+          callbackLastMs: 0.1,
+          callbackMeanMs: 0.25,
+          callbackMaxMs: 1.5,
+          callbackP50Ms: 0.2,
+          callbackP95Ms: 1.2,
+          latencySamples: 32,
+        );
+      await pumpApp(tester, camera: cam);
+      await tester.tap(startStop);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(_poll);
+      await tester.pump();
+      expect(
+        statsText(tester),
+        'Analyzer 5.0/s · callback ms last 0.10 mean 0.25 max 1.50 p50 0.20 p95 1.20 '
+        '(n=32) · dropped n/a',
+      );
+      await tester.tap(startStop);
+      await tester.pump();
+      await tester.pump();
+      expect(stats, findsNothing);
+      await unmount(tester);
+    });
+  });
+
+  group('pending start dismissal', () {
+    testWidgets(
+      'Stop while the native start is pending cannot be resurrected',
+      (tester) async {
+        final cam = FakeCamera()..startGate = Completer<void>();
+        final (controller, _, _) = await pumpApp(tester, camera: cam);
+        await tester.tap(startStop);
+        await tester.pump();
+        expect(status(tester), 'Starting');
+        expect(preview, findsOneWidget);
+        expect(find.text('Stop'), findsOneWidget);
+
+        await tester.tap(startStop); // dismiss the pending start
+        await tester.pump();
+        await tester.pump();
+        expect(status(tester), 'Ready');
+        expect(preview, findsNothing);
+
+        cam.startGate!.complete(); // late completion of the stale start
+        await tester.pump();
+        await tester.pump(_poll * 3);
+        expect(status(tester), 'Ready');
+        expect(controller.phase, Phase.idle);
+        expect(preview, findsNothing);
+        expect(cam.bound, isFalse);
+        expect(cam.pollCalls, 0);
+        await unmount(tester);
+      },
+    );
 
     testWidgets('Stop while the permission prompt is pending', (tester) async {
       final cam = FakeCamera()..permissionGate = Completer<bool>();
@@ -406,7 +464,10 @@ void main() {
     });
 
     testWidgets('replay failure is shown', (tester) async {
-      await pumpApp(tester, replay: FakeReplay()..replayError = StateError('x'));
+      await pumpApp(
+        tester,
+        replay: FakeReplay()..replayError = StateError('x'),
+      );
       await tester.tap(replayButton);
       await tester.pump();
       await tester.pump();

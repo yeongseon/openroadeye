@@ -114,6 +114,19 @@ String _statusLabel(SessionController c) {
 String _diagnosticsLabel(CameraDiagnostics d) =>
     'Frames ${d.analyzedFrames} · ${d.width}×${d.height}';
 
+String _ms(double? v) => v == null ? 'n/a' : v.toStringAsFixed(2);
+
+/// Second diagnostics line. Unavailable values render `n/a`, never zero.
+/// "Callback" is only the native analyzer callback body, not end-to-end or
+/// model latency. Drops are not observable through CameraX, so always `n/a`.
+String analyzerStatsLabel(CameraDiagnostics d) {
+  final fps = d.analysisFps == null ? 'n/a' : d.analysisFps!.toStringAsFixed(1);
+  return 'Analyzer $fps/s · callback ms last ${_ms(d.callbackLastMs)} '
+      'mean ${_ms(d.callbackMeanMs)} max ${_ms(d.callbackMaxMs)} '
+      'p50 ${_ms(d.callbackP50Ms)} p95 ${_ms(d.callbackP95Ms)} '
+      '(n=${d.latencySamples}) · dropped n/a';
+}
+
 class _StatusBar extends StatelessWidget {
   const _StatusBar({required this.controller});
 
@@ -133,9 +146,25 @@ class _StatusBar extends StatelessWidget {
             key: const Key('status'),
             style: TextStyle(color: color),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
           if (c.phase == Phase.running)
-            Text(_diagnosticsLabel(c.diagnostics), key: const Key('diagnostics')),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    _diagnosticsLabel(c.diagnostics),
+                    key: const Key('diagnostics'),
+                  ),
+                  Text(
+                    analyzerStatsLabel(c.diagnostics),
+                    key: const Key('analyzer-stats'),
+                    textAlign: TextAlign.end,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
