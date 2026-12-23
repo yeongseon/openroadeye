@@ -10,7 +10,13 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'src/rust/frb_generated.dart' show OpenRoadEyeBridge;
 
 export 'src/rust/api.dart'
-    show BridgeError, BridgeSession, CrossingDirection, RoadEvent, replay;
+    show
+        BridgeError,
+        BridgeSession,
+        CrossingDirection,
+        RoadEvent,
+        SessionStats,
+        replay;
 
 /// Loads the native library and initializes the bridge. Linux desktop is
 /// verified using an explicit library path. Mobile callers need a packaged

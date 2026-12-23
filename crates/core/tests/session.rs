@@ -195,3 +195,88 @@ fn replay_rejects_misplaced_header() {
     let two = format!("{HEADER}\n{HEADER}\n");
     assert_eq!(replay(&two), Err(FeedError::InvalidObservation));
 }
+
+const GEOMETRY: &str = r#"{"width":1920,"height":1080,"rotation_deg":0,"mirrored":false}"#;
+
+fn frame_with(seq: u64, capture: &str) -> String {
+    format!(
+        r#"{{"frame_seq":{seq},"capture_ns":{seq},"vehicles":[],"lanes":[],"capture":{capture}}}"#
+    )
+}
+
+#[test]
+fn header_metadata_is_optional_and_validated() {
+    Session::start(&format!(
+        r#"{{"contract_version":1,"session_id":"a1-b2","capture":{GEOMETRY}}}"#
+    ))
+    .unwrap();
+    for bad in [
+        r#"{"contract_version":1,"session_id":""}"#.to_string(),
+        r#"{"contract_version":1,"session_id":"has space"}"#.to_string(),
+        format!(
+            r#"{{"contract_version":1,"session_id":"{}"}}"#,
+            "a".repeat(65)
+        ),
+        format!(
+            r#"{{"contract_version":1,"capture":{}}}"#,
+            GEOMETRY.replace("false", "true")
+        ),
+        format!(
+            r#"{{"contract_version":1,"capture":{}}}"#,
+            GEOMETRY.replace(":0,", ":45,")
+        ),
+    ] {
+        assert_eq!(
+            Session::start(&bad).unwrap_err(),
+            FeedError::InvalidObservation,
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn incompatible_geometry_is_rejected_and_counted() {
+    let header = format!(r#"{{"contract_version":1,"capture":{GEOMETRY}}}"#);
+    let mut session = Session::start(&header).unwrap();
+    session.feed_line(&frame_with(1, GEOMETRY)).unwrap();
+    let rotated = GEOMETRY.replace(":0,", ":90,");
+    assert_eq!(
+        session.feed_line(&frame_with(2, &rotated)),
+        Err(FeedError::InvalidObservation)
+    );
+    session.feed_line(&frame_with(2, GEOMETRY)).unwrap();
+    assert_eq!(
+        session.feed_line(&frame_with(2, GEOMETRY)),
+        Err(FeedError::StaleFrame)
+    );
+    assert_eq!(session.feed_line("{"), Err(FeedError::InvalidObservation));
+    session.stop();
+    session.stop();
+    assert_eq!(
+        session.stats(),
+        Stats {
+            accepted_frames: 2,
+            rejected_invalid: 2,
+            rejected_stale: 1,
+            events: 0,
+            frames_without_motion: 2,
+            frames_without_solid_line: 2,
+        }
+    );
+    // A new session starts clean.
+    assert_eq!(Session::start(HEADER).unwrap().stats(), Stats::default());
+}
+
+#[test]
+fn session_id_is_exposed_and_stats_survive_stop() {
+    let mut s = Session::start(r#"{"contract_version":1,"session_id":"abc-123"}"#).unwrap();
+    assert_eq!(s.session_id(), Some("abc-123"));
+    s.feed_line(r#"{"frame_seq":0,"capture_ns":0,"vehicles":[],"lanes":[]}"#)
+        .unwrap();
+    assert!(s.feed_line("{").is_err());
+    s.stop();
+    assert_eq!(s.stats().accepted_frames, 1);
+    assert_eq!(s.stats().rejected_invalid, 1);
+    assert_eq!(s.stats().frames_without_solid_line, 1);
+    assert_eq!(Session::start(HEADER).unwrap().session_id(), None);
+}

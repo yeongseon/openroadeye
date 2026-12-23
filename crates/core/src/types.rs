@@ -10,10 +10,54 @@ pub const MAX_LANE_POINTS: usize = 64;
 /// Upper bound for one JSON Lines record; larger input is rejected before parsing.
 pub const MAX_LINE_BYTES: usize = 128 * 1024;
 
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
+pub const MAX_SESSION_ID_BYTES: usize = 64;
+
+/// Geometry of the oriented image that frame coordinates are normalized to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CaptureGeometry {
+    pub width: u32,
+    pub height: u32,
+    /// Clockwise rotation already applied to the sensor image: 0, 90, 180 or 270.
+    pub rotation_deg: u16,
+    /// Must be false: coordinates are unmirrored.
+    pub mirrored: bool,
+}
+
+impl CaptureGeometry {
+    pub(crate) fn is_valid(&self) -> bool {
+        self.width > 0
+            && self.height > 0
+            && matches!(self.rotation_deg, 0 | 90 | 180 | 270)
+            && !self.mirrored
+    }
+}
+
+/// `session_id` and `capture` are optional additions; version 1 headers without
+/// them stay valid.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Header {
     pub contract_version: u32,
+    /// Random, ephemeral label chosen by the caller. Never a device or user id.
+    #[serde(default)]
+    pub session_id: Option<String>,
+    #[serde(default)]
+    pub capture: Option<CaptureGeometry>,
+}
+
+impl Header {
+    pub(crate) fn validate(&self) -> Result<(), FeedError> {
+        let id_ok = self.session_id.as_deref().is_none_or(|id| {
+            (1..=MAX_SESSION_ID_BYTES).contains(&id.len())
+                && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        });
+        if id_ok && self.capture.is_none_or(|c| c.is_valid()) {
+            Ok(())
+        } else {
+            Err(FeedError::InvalidObservation)
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -56,6 +100,9 @@ pub struct Frame {
     pub lanes: Vec<Lane>,
     #[serde(default)]
     pub motion: Option<Motion>,
+    /// When present, must equal the geometry declared in the header.
+    #[serde(default)]
+    pub capture: Option<CaptureGeometry>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]

@@ -198,6 +198,33 @@ void main() {
       },
     );
 
+    test('stats and session id match the core after stop', () async {
+      final session = BridgeSession.newSession(
+        headerJson: '{"contract_version":1,"session_id":"abc-123"}',
+      );
+      expect(session.sessionId, 'abc-123');
+      await session.feed(frameJson: empty(1, 10));
+      await expectLater(
+        session.feed(frameJson: empty(1, 20)),
+        throwsA(BridgeError.staleFrame),
+      );
+      await expectLater(
+        session.feed(frameJson: '{'),
+        throwsA(BridgeError.invalidObservation),
+      );
+      await session.stop();
+      final stats = session.stats;
+      expect(stats.acceptedFrames, BigInt.one);
+      expect(stats.rejectedStale, BigInt.one);
+      expect(stats.rejectedInvalid, BigInt.one);
+      expect(stats.framesWithoutSolidLine, BigInt.one);
+      expect(stats.events, BigInt.zero);
+      session.dispose();
+      final bare = BridgeSession.newSession(headerJson: header);
+      expect(bare.sessionId, isNull);
+      bare.dispose();
+    });
+
     test('sessions are independent: no cross-session state', () async {
       final a = BridgeSession.newSession(headerJson: header);
       final b = BridgeSession.newSession(headerJson: header);

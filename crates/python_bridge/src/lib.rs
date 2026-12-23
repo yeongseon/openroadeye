@@ -38,9 +38,20 @@ impl Session {
         serde_json::to_string(&events).map_err(err)
     }
 
+    /// Aggregate counters as a JSON object.
+    fn stats_json(&self) -> PyResult<String> {
+        serde_json::to_string(&self.inner.stats()).map_err(err)
+    }
+
     /// Idempotent.
     fn stop(&mut self) {
         self.inner.stop();
+    }
+
+    /// Header `session_id`, or None when the header had none.
+    #[getter]
+    fn session_id(&self) -> Option<String> {
+        self.inner.session_id().map(str::to_owned)
     }
 
     #[getter]
