@@ -19,5 +19,17 @@
   ],
   "duplicate": [
     "left_to_right"
-  ]
+  ],
+  "double_solid_narrow": [
+    "left_to_right"
+  ],
+  "double_solid_wide": [
+    "left_to_right"
+  ],
+  "solid_then_dashed": [
+    "left_to_right"
+  ],
+  "dashed_then_solid": [],
+  "vehicle_handoff": [],
+  "vehicle_handoff_after_hole": []
 }

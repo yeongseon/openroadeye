@@ -76,3 +76,62 @@ fn rejects_unsupported_or_malformed_replay() {
         Err(FeedError::InvalidObservation)
     );
 }
+
+/// Moves one vehicle across the markings returned for each frame index.
+fn cross(reverse: bool, lanes: impl Fn(usize) -> Vec<(f64, LaneKind)>) -> Vec<Direction> {
+    let mut xs = [
+        0.34, 0.34, 0.34, 0.40, 0.46, 0.52, 0.58, 0.64, 0.68, 0.68, 0.68,
+    ];
+    if reverse {
+        xs.reverse();
+    }
+    let mut engine = Engine::new(Config::default());
+    let mut directions = Vec::new();
+    for (i, x) in xs.into_iter().enumerate() {
+        let mut f = frame(i as u64, i as u64 * 100_000_000);
+        f.vehicles.push(Vehicle {
+            bbox: [x - 0.1, 0.5, x + 0.1, 0.8],
+            confidence: 0.9,
+        });
+        f.lanes = lanes(i)
+            .into_iter()
+            .map(|(x, kind)| Lane {
+                points: vec![[x, 0.4], [x, 1.0]],
+                kind,
+                confidence: 0.9,
+            })
+            .collect();
+        directions.extend(engine.feed(&f).unwrap().iter().map(|e| e.direction));
+    }
+    directions
+}
+
+#[test]
+fn close_markings_are_one_boundary() {
+    use Direction::*;
+    use LaneKind::*;
+    // Detector order does not matter, and the near marking decides per direction.
+    for swap in [false, true] {
+        let mixed = |_| {
+            let mut l = vec![(0.48, Solid), (0.52, Dashed)];
+            if swap {
+                l.reverse();
+            }
+            l
+        };
+        assert_eq!(cross(false, mixed), [LeftToRight]);
+        assert_eq!(cross(true, mixed), []);
+    }
+    assert_eq!(
+        cross(true, |_| vec![(0.48, Solid), (0.52, Solid)]),
+        [RightToLeft]
+    );
+    // A double line intermittently detected as either single marking.
+    let flicker = |i: usize| match i % 3 {
+        0 => vec![(0.48, Solid), (0.52, Solid)],
+        1 => vec![(0.48, Solid)],
+        _ => vec![(0.52, Solid)],
+    };
+    assert_eq!(cross(false, flicker), [LeftToRight]);
+    assert_eq!(cross(true, flicker), [RightToLeft]);
+}
