@@ -24,6 +24,7 @@ pub struct Session {
     engine: Engine,
     config: Config,
     capture: Option<CaptureGeometry>,
+    session_id: Option<String>,
     stats: Stats,
     closed: bool,
 }
@@ -55,9 +56,15 @@ impl Session {
             engine: Engine::new(config),
             config,
             capture: header.capture,
+            session_id: header.session_id,
             stats: Stats::default(),
             closed: false,
         })
+    }
+
+    /// The caller-chosen ephemeral label from the header, if any.
+    pub fn session_id(&self) -> Option<&str> {
+        self.session_id.as_deref()
     }
 
     pub fn is_closed(&self) -> bool {

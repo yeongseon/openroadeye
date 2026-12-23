@@ -48,6 +48,12 @@ impl Session {
         self.inner.stop();
     }
 
+    /// Header `session_id`, or None when the header had none.
+    #[getter]
+    fn session_id(&self) -> Option<String> {
+        self.inner.session_id().map(str::to_owned)
+    }
+
     #[getter]
     fn closed(&self) -> bool {
         self.inner.is_closed()

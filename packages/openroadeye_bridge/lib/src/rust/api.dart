@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `convert`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// Replays a whole JSON Lines fixture (header line, then frames).
 Future<List<RoadEvent>> replay({required String jsonl}) =>
@@ -27,6 +27,11 @@ abstract class BridgeSession implements RustOpaqueInterface {
       OpenRoadEyeBridge.instance.api.crateApiBridgeSessionNewSession(
         headerJson: headerJson,
       );
+
+  /// Header `session_id` (random, ephemeral), or null when absent.
+  String? get sessionId;
+
+  SessionStats get stats;
 
   /// Idempotent.
   Future<void> stop();
@@ -86,4 +91,47 @@ class RoadEvent {
           endNs == other.endNs &&
           direction == other.direction &&
           motionChecked == other.motionChecked;
+}
+
+/// Aggregate session counters (the core's `Stats`); no frames, coordinates or
+/// identifiers. Counters survive `stop` and reset only with a new session.
+class SessionStats {
+  final BigInt acceptedFrames;
+  final BigInt rejectedInvalid;
+  final BigInt rejectedStale;
+  final BigInt events;
+  final BigInt framesWithoutMotion;
+
+  /// Frames without a confident solid line: unknown, not negative.
+  final BigInt framesWithoutSolidLine;
+
+  const SessionStats({
+    required this.acceptedFrames,
+    required this.rejectedInvalid,
+    required this.rejectedStale,
+    required this.events,
+    required this.framesWithoutMotion,
+    required this.framesWithoutSolidLine,
+  });
+
+  @override
+  int get hashCode =>
+      acceptedFrames.hashCode ^
+      rejectedInvalid.hashCode ^
+      rejectedStale.hashCode ^
+      events.hashCode ^
+      framesWithoutMotion.hashCode ^
+      framesWithoutSolidLine.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SessionStats &&
+          runtimeType == other.runtimeType &&
+          acceptedFrames == other.acceptedFrames &&
+          rejectedInvalid == other.rejectedInvalid &&
+          rejectedStale == other.rejectedStale &&
+          events == other.events &&
+          framesWithoutMotion == other.framesWithoutMotion &&
+          framesWithoutSolidLine == other.framesWithoutSolidLine;
 }

@@ -72,7 +72,13 @@ abstract class OpenRoadEyeBridgeApiImplPlatform
   List<RoadEvent> dco_decode_list_road_event(dynamic raw);
 
   @protected
+  String? dco_decode_opt_String(dynamic raw);
+
+  @protected
   RoadEvent dco_decode_road_event(dynamic raw);
+
+  @protected
+  SessionStats dco_decode_session_stats(dynamic raw);
 
   @protected
   BigInt dco_decode_u_64(dynamic raw);
@@ -132,7 +138,13 @@ abstract class OpenRoadEyeBridgeApiImplPlatform
   List<RoadEvent> sse_decode_list_road_event(SseDeserializer deserializer);
 
   @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
   RoadEvent sse_decode_road_event(SseDeserializer deserializer);
+
+  @protected
+  SessionStats sse_decode_session_stats(SseDeserializer deserializer);
 
   @protected
   BigInt sse_decode_u_64(SseDeserializer deserializer);
@@ -205,7 +217,13 @@ abstract class OpenRoadEyeBridgeApiImplPlatform
   );
 
   @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_road_event(RoadEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_session_stats(SessionStats self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_64(BigInt self, SseSerializer serializer);

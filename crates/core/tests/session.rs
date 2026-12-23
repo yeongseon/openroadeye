@@ -266,3 +266,17 @@ fn incompatible_geometry_is_rejected_and_counted() {
     // A new session starts clean.
     assert_eq!(Session::start(HEADER).unwrap().stats(), Stats::default());
 }
+
+#[test]
+fn session_id_is_exposed_and_stats_survive_stop() {
+    let mut s = Session::start(r#"{"contract_version":1,"session_id":"abc-123"}"#).unwrap();
+    assert_eq!(s.session_id(), Some("abc-123"));
+    s.feed_line(r#"{"frame_seq":0,"capture_ns":0,"vehicles":[],"lanes":[]}"#)
+        .unwrap();
+    assert!(s.feed_line("{").is_err());
+    s.stop();
+    assert_eq!(s.stats().accepted_frames, 1);
+    assert_eq!(s.stats().rejected_invalid, 1);
+    assert_eq!(s.stats().frames_without_solid_line, 1);
+    assert_eq!(Session::start(HEADER).unwrap().session_id(), None);
+}

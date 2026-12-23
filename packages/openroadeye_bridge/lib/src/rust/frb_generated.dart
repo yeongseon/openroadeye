@@ -75,7 +75,7 @@ class OpenRoadEyeBridge
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1628625079;
+  int get rustContentHash => 399955367;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -95,6 +95,10 @@ abstract class OpenRoadEyeBridgeApi extends BaseApi {
   bool crateApiBridgeSessionIsClosed({required BridgeSession that});
 
   BridgeSession crateApiBridgeSessionNewSession({required String headerJson});
+
+  String? crateApiBridgeSessionSessionId({required BridgeSession that});
+
+  SessionStats crateApiBridgeSessionStats({required BridgeSession that});
 
   Future<void> crateApiBridgeSessionStop({required BridgeSession that});
 
@@ -215,6 +219,61 @@ class OpenRoadEyeBridgeApiImpl extends OpenRoadEyeBridgeApiImplPlatform
       );
 
   @override
+  String? crateApiBridgeSessionSessionId({required BridgeSession that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBridgeSession(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiBridgeSessionSessionIdConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiBridgeSessionSessionIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "BridgeSession_session_id",
+        argNames: ["that"],
+      );
+
+  @override
+  SessionStats crateApiBridgeSessionStats({required BridgeSession that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBridgeSession(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_session_stats,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiBridgeSessionStatsConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiBridgeSessionStatsConstMeta =>
+      const TaskConstMeta(debugName: "BridgeSession_stats", argNames: ["that"]);
+
+  @override
   Future<void> crateApiBridgeSessionStop({required BridgeSession that}) {
     return handler.executeNormal(
       NormalTask(
@@ -227,7 +286,7 @@ class OpenRoadEyeBridgeApiImpl extends OpenRoadEyeBridgeApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 6,
             port: port_,
           );
         },
@@ -254,7 +313,7 @@ class OpenRoadEyeBridgeApiImpl extends OpenRoadEyeBridgeApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 7,
             port: port_,
           );
         },
@@ -282,7 +341,7 @@ class OpenRoadEyeBridgeApiImpl extends OpenRoadEyeBridgeApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 8,
             port: port_,
           );
         },
@@ -387,6 +446,12 @@ class OpenRoadEyeBridgeApiImpl extends OpenRoadEyeBridgeApiImplPlatform
   }
 
   @protected
+  String? dco_decode_opt_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
   RoadEvent dco_decode_road_event(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -399,6 +464,22 @@ class OpenRoadEyeBridgeApiImpl extends OpenRoadEyeBridgeApiImplPlatform
       endNs: dco_decode_u_64(arr[3]),
       direction: dco_decode_crossing_direction(arr[4]),
       motionChecked: dco_decode_bool(arr[5]),
+    );
+  }
+
+  @protected
+  SessionStats dco_decode_session_stats(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return SessionStats(
+      acceptedFrames: dco_decode_u_64(arr[0]),
+      rejectedInvalid: dco_decode_u_64(arr[1]),
+      rejectedStale: dco_decode_u_64(arr[2]),
+      events: dco_decode_u_64(arr[3]),
+      framesWithoutMotion: dco_decode_u_64(arr[4]),
+      framesWithoutSolidLine: dco_decode_u_64(arr[5]),
     );
   }
 
@@ -529,6 +610,17 @@ class OpenRoadEyeBridgeApiImpl extends OpenRoadEyeBridgeApiImplPlatform
   }
 
   @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   RoadEvent sse_decode_road_event(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_eventId = sse_decode_u_64(deserializer);
@@ -544,6 +636,25 @@ class OpenRoadEyeBridgeApiImpl extends OpenRoadEyeBridgeApiImplPlatform
       endNs: var_endNs,
       direction: var_direction,
       motionChecked: var_motionChecked,
+    );
+  }
+
+  @protected
+  SessionStats sse_decode_session_stats(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_acceptedFrames = sse_decode_u_64(deserializer);
+    var var_rejectedInvalid = sse_decode_u_64(deserializer);
+    var var_rejectedStale = sse_decode_u_64(deserializer);
+    var var_events = sse_decode_u_64(deserializer);
+    var var_framesWithoutMotion = sse_decode_u_64(deserializer);
+    var var_framesWithoutSolidLine = sse_decode_u_64(deserializer);
+    return SessionStats(
+      acceptedFrames: var_acceptedFrames,
+      rejectedInvalid: var_rejectedInvalid,
+      rejectedStale: var_rejectedStale,
+      events: var_events,
+      framesWithoutMotion: var_framesWithoutMotion,
+      framesWithoutSolidLine: var_framesWithoutSolidLine,
     );
   }
 
@@ -678,6 +789,16 @@ class OpenRoadEyeBridgeApiImpl extends OpenRoadEyeBridgeApiImplPlatform
   }
 
   @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_road_event(RoadEvent self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self.eventId, serializer);
@@ -686,6 +807,17 @@ class OpenRoadEyeBridgeApiImpl extends OpenRoadEyeBridgeApiImplPlatform
     sse_encode_u_64(self.endNs, serializer);
     sse_encode_crossing_direction(self.direction, serializer);
     sse_encode_bool(self.motionChecked, serializer);
+  }
+
+  @protected
+  void sse_encode_session_stats(SessionStats self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self.acceptedFrames, serializer);
+    sse_encode_u_64(self.rejectedInvalid, serializer);
+    sse_encode_u_64(self.rejectedStale, serializer);
+    sse_encode_u_64(self.events, serializer);
+    sse_encode_u_64(self.framesWithoutMotion, serializer);
+    sse_encode_u_64(self.framesWithoutSolidLine, serializer);
   }
 
   @protected
@@ -746,6 +878,13 @@ class BridgeSessionImpl extends RustOpaque implements BridgeSession {
 
   bool get isClosed =>
       OpenRoadEyeBridge.instance.api.crateApiBridgeSessionIsClosed(that: this);
+
+  /// Header `session_id` (random, ephemeral), or null when absent.
+  String? get sessionId =>
+      OpenRoadEyeBridge.instance.api.crateApiBridgeSessionSessionId(that: this);
+
+  SessionStats get stats =>
+      OpenRoadEyeBridge.instance.api.crateApiBridgeSessionStats(that: this);
 
   /// Idempotent.
   Future<void> stop() =>

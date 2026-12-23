@@ -63,6 +63,32 @@ impl From<core::Event> for RoadEvent {
     }
 }
 
+/// Aggregate session counters (the core's `Stats`); no frames, coordinates or
+/// identifiers. Counters survive `stop` and reset only with a new session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SessionStats {
+    pub accepted_frames: u64,
+    pub rejected_invalid: u64,
+    pub rejected_stale: u64,
+    pub events: u64,
+    pub frames_without_motion: u64,
+    /// Frames without a confident solid line: unknown, not negative.
+    pub frames_without_solid_line: u64,
+}
+
+impl From<core::Stats> for SessionStats {
+    fn from(s: core::Stats) -> Self {
+        Self {
+            accepted_frames: s.accepted_frames,
+            rejected_invalid: s.rejected_invalid,
+            rejected_stale: s.rejected_stale,
+            events: s.events,
+            frames_without_motion: s.frames_without_motion,
+            frames_without_solid_line: s.frames_without_solid_line,
+        }
+    }
+}
+
 fn convert(events: Vec<core::Event>) -> Vec<RoadEvent> {
     events.into_iter().map(RoadEvent::from).collect()
 }
@@ -102,6 +128,17 @@ impl BridgeSession {
     /// Idempotent.
     pub fn stop(&mut self) {
         self.inner.stop();
+    }
+
+    #[frb(sync, getter)]
+    pub fn stats(&self) -> SessionStats {
+        self.inner.stats().into()
+    }
+
+    /// Header `session_id` (random, ephemeral), or null when absent.
+    #[frb(sync, getter)]
+    pub fn session_id(&self) -> Option<String> {
+        self.inner.session_id().map(str::to_owned)
     }
 
     #[frb(sync, getter)]
