@@ -10,6 +10,8 @@ English is the canonical technical language; the Korean README explains the proj
 | [ADR.md](ADR.md) | architecture decisions and alternatives |
 | [ML_DATA.md](ML_DATA.md) | candidate models, data provenance, training and export |
 | [VALIDATION_PLAN.md](VALIDATION_PLAN.md) | acceptance gates and benchmark protocol |
+| [DATA_ACCESS.md](DATA_ACCESS.md) | dated AI-Hub eligibility and allowed-use decision |
+| [RIGHTS.md](RIGHTS.md) | component and artifact rights inventory |
 | [PRIVACY.md](PRIVACY.md) | threat model, privacy and safe use |
 | [ROADMAP.md](ROADMAP.md) | issue dependencies, release and project operations |
 | [RESEARCH.md](RESEARCH.md) | upstream references and related work to assess |
