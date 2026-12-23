@@ -9,3 +9,15 @@ requires-python = ">=3.10"
 
 [dependency-groups]
 dev = ["pytest>=8"]
+
+[tool.uv]
+# Rebuild when any Rust input changes, not only this file; otherwise uv keeps
+# running an old core.
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "Cargo.toml" },
+    { file = "src/**/*.rs" },
+    { file = "../core/Cargo.toml" },
+    { file = "../core/src/**/*.rs" },
+    { file = "../../Cargo.lock" },
+]

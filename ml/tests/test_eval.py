@@ -51,7 +51,10 @@ def test_synthetic_manifest_end_to_end(capsys):
     runpy.run_path(str(ML / "synthetic" / "build_manifest.py"), run_name="__main__")
     assert cli.main([str(ML / "synthetic" / "manifest.json"), "--split", "all"]) == 0
     report = json.loads(capsys.readouterr().out)
-    assert report["counts"]["true_positive"] == 4
+    clips = json.loads((ML / "synthetic" / "manifest.json").read_text())["clips"]
+    labelled = sum(len(c["truth"]) for c in clips)
+    assert labelled >= 5
+    assert report["counts"]["true_positive"] == labelled - 1
     # The engine suppresses the quick reverse crossing by design (dedup is per
     # vehicle and line), so the second truth event of "duplicate" is missed.
     assert report["counts"]["missed"] == 1

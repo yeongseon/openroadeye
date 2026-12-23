@@ -14,6 +14,9 @@ TRUTH = {
     "dropped_frames": [("left_to_right", 600_000_000, 2_400_000_000)],
     "duplicate": [("left_to_right", 200_000_000, 800_000_000),
                   ("right_to_left", 1_000_000_000, 1_600_000_000)],
+    "double_solid_narrow": [("left_to_right", 200_000_000, 1_000_000_000)],
+    "double_solid_wide": [("left_to_right", 200_000_000, 1_000_000_000)],
+    "solid_then_dashed": [("left_to_right", 200_000_000, 1_000_000_000)],
 }
 
 
