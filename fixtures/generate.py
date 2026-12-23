@@ -50,6 +50,16 @@ def dropped_frames():
     return result
 
 
+def double(xs, gap, left="solid", right="solid"):
+    """Two parallel markings centred on 0.5."""
+    result = frames(xs)
+    for frame in result:
+        frame["lanes"] = [lane(round(0.5 - gap / 2, 3), left), lane(round(0.5 + gap / 2, 3), right)]
+    return result
+
+
+WIDE_CROSS = [0.34, 0.34, 0.34, 0.40, 0.46, 0.52, 0.58, 0.64, 0.68, 0.68, 0.68]
+
 # name -> (frames, expected directions)
 CASES = {
     "solid_crossing": (frames(CROSS), ["left_to_right"]),
@@ -66,6 +76,14 @@ CASES = {
     "ambiguous_tracks": (swap(), []),
     "dropped_frames": (dropped_frames(), ["left_to_right"]),
     "duplicate": (frames(CROSS + CROSS[::-1][1:]), ["left_to_right"]),
+    "double_solid_narrow": (double(WIDE_CROSS, 0.02), ["left_to_right"]),
+    "double_solid_wide": (double(WIDE_CROSS, 0.05), ["left_to_right"]),
+    # Only the marking on the side the vehicle comes from decides.
+    "solid_then_dashed": (double(WIDE_CROSS, 0.04, right="dashed"), ["left_to_right"]),
+    "dashed_then_solid": (double(WIDE_CROSS, 0.04, left="dashed"), []),
+    # One vehicle leaves and another, stationary, appears across the line.
+    "vehicle_handoff": (frames([0.42] * 4 + [0.55] * 4), []),
+    "vehicle_handoff_after_hole": (frames([0.42] * 4 + [None] * 5 + [0.55] * 4), []),
 }
 
 
