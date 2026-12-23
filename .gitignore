@@ -10,3 +10,5 @@ __pycache__/
 .venv/
 *.so
 .dart_tool/
+ml/synthetic/replay/
+ml/synthetic/manifest.json

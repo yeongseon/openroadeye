@@ -1,0 +1,28 @@
+name: Evaluation checks
+
+on:
+  pull_request:
+    paths: ['ml/**', 'crates/core/**', 'crates/python_bridge/**', 'fixtures/**', '.github/workflows/eval.yml']
+  push:
+    branches: [main]
+    paths: ['ml/**', 'crates/core/**', 'crates/python_bridge/**', 'fixtures/**', '.github/workflows/eval.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: pipx install uv
+      - working-directory: ml
+        run: uv sync --locked && uv run pytest -q
