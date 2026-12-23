@@ -31,6 +31,7 @@ fn frame(seq: u64, ns: u64) -> Frame {
         vehicles: vec![],
         lanes: vec![],
         motion: None,
+        capture: None,
     }
 }
 

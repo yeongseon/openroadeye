@@ -38,6 +38,11 @@ impl Session {
         serde_json::to_string(&events).map_err(err)
     }
 
+    /// Aggregate counters as a JSON object.
+    fn stats_json(&self) -> PyResult<String> {
+        serde_json::to_string(&self.inner.stats()).map_err(err)
+    }
+
     /// Idempotent.
     fn stop(&mut self) {
         self.inner.stop();

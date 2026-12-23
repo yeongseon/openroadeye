@@ -11,6 +11,7 @@ Dated 2026-12-22. Accepted direction means chosen to investigate; implementation
 | ADR-005 | accepted constraint | Installed app operates offline; no required backend, GPS, permanent identifiers or automatic reports. | Distributed collection is out of scope. |
 | ADR-006 | accepted constraint | Korean initial domain, global synthetic fixtures; raw restricted data never published. | No model or dataset redistribution by assumption; approval gate. |
 | ADR-007 | proposal | Apache-2.0 for original code after ownership/license review; third-party components and artifacts separately documented. | MIT or another approved license; owner approval required. This record grants no license. |
+| ADR-009 | accepted for v1 | Optional `session_id` and `capture` geometry in the header; synchronous bounded results, no queue. Keeps existing wire input valid. | A version bump if a required field is ever added; a queue only if a producer and consumer run at different rates. |
 | ADR-008 | proposal | Preserve pre-existing baseline, single integration PR per coherent batch, lightweight checks; expensive device/training tasks manual. | Split if unrelated/conflicting changes or security fixes. No new paid infrastructure without approval. |
 
 Change protocol: record date, alternatives, evidence, consequences, rollback and issue/PR. A failed experiment is a valid result. Do not silently replace the selected architecture or alter release acceptance criteria.

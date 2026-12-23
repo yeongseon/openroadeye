@@ -85,3 +85,12 @@ def test_line_cap_is_exact_for_header_frame_and_replay():
         openroadeye.replay_json(over)
     with pytest.raises(ValueError, match="invalid_observation"):
         openroadeye.replay_json(padded(HEADER, MAX_LINE_BYTES + 1) + "\n")
+
+
+def test_session_stats_are_aggregate_counts():
+    session = openroadeye.Session('{"contract_version":1}')
+    session.feed_json('{"frame_seq":0,"capture_ns":0,"vehicles":[],"lanes":[]}')
+    with pytest.raises(ValueError):
+        session.feed_json("{")
+    stats = json.loads(session.stats_json())
+    assert stats["accepted_frames"] == 1 and stats["rejected_invalid"] == 1

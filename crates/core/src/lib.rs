@@ -5,7 +5,7 @@ mod session;
 mod types;
 
 pub use engine::{Config, Engine};
-pub use session::Session;
+pub use session::{Session, Stats};
 pub use types::*;
 
 /// Replays a JSON Lines fixture (header, then one frame per line) with default

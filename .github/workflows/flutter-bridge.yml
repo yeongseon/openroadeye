@@ -1,0 +1,31 @@
+name: Flutter bridge checks
+
+on:
+  pull_request:
+    paths: ['packages/openroadeye_bridge/**', 'crates/core/**', 'crates/mobile_bridge/**', 'fixtures/**', 'Cargo.lock', '.github/workflows/flutter-bridge.yml']
+  push:
+    branches: [main]
+    paths: ['packages/openroadeye_bridge/**', 'crates/core/**', 'crates/mobile_bridge/**', 'fixtures/**', 'Cargo.lock', '.github/workflows/flutter-bridge.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-bridge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: cargo build --locked -p openroadeye-mobile
+      - working-directory: packages/openroadeye_bridge
+        run: flutter pub get --enforce-lockfile && flutter analyze && flutter test
